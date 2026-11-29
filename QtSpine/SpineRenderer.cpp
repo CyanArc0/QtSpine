@@ -384,10 +384,6 @@ void SpinePlayer::SpineRenderer::initialize(QRhiRenderTarget* rt)
     }
 }
 
-// ─────────────────────────────────────────────────────────────
-// createPipeline：失败返回 nullptr（告警一次），由 initialize 统一处理
-// ─────────────────────────────────────────────────────────────
-
 std::unique_ptr<QRhiGraphicsPipeline> SpinePlayer::SpineRenderer::createPipeline(QRhiRenderTarget* rt, spine::BlendMode blendMode)
 {
     assert(rt);
@@ -497,10 +493,6 @@ QRhiSampler* SpinePlayer::SpineRenderer::acquireSampler(QtTextureLoader::Texture
     return result;
 }
 
-// ─────────────────────────────────────────────────────────────
-// 纹理：指针由 m_textureCache 持有；失败时缓存 nullptr，避免每帧重试
-// ─────────────────────────────────────────────────────────────
-
 QRhiTexture* SpinePlayer::SpineRenderer::acquireTexture(QtTextureLoader::Texture* texKey, QRhiResourceUpdateBatch* rub)
 {
     assert(texKey);
@@ -540,10 +532,6 @@ QRhiTexture* SpinePlayer::SpineRenderer::acquireTexture(QtTextureLoader::Texture
     m_textureCache.emplace(texKey, std::unique_ptr<QRhiTexture>(texture));
     return texture;
 }
-
-// ─────────────────────────────────────────────────────────────
-// SRB：指针由 m_srbCache 持有；失败时缓存 nullptr，避免每帧重试
-// ─────────────────────────────────────────────────────────────
 
 QRhiShaderResourceBindings* SpinePlayer::SpineRenderer::acquireSrb(QtTextureLoader::Texture* texKey, std::pair<QRhiTexture*, QRhiSampler*> texture_sampler)
 {
