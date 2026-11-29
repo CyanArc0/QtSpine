@@ -31,8 +31,8 @@ protected:
 
     std::unique_ptr<QRhiGraphicsPipeline> createPipeline(QRhiRenderTarget* rt, spine::BlendMode blendMode);
     QRhiSampler* acquireSampler(QtTextureLoader::Texture::SamplerState samplerState);
-    QRhiTexture* acquireTexture(QtTextureLoader::Texture* texKey, QRhiResourceUpdateBatch* rub);
-    QRhiShaderResourceBindings* acquireSrb(QtTextureLoader::Texture* texKey, QRhiTexture* texture, QRhiSampler* sampler);
+    QRhiTexture* acquireTexture(QtTextureLoader::Texture* texKey, QRhiResourceUpdateBatch* rub = nullptr);
+    QRhiShaderResourceBindings* acquireSrb(QtTextureLoader::Texture* texKey, std::pair<QRhiTexture*, QRhiSampler*> texture_sampler = {});
 
 private:
     struct FrameGroup {

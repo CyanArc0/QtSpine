@@ -1,6 +1,6 @@
 shaonv.png
 size:2048,1547
-filter:Linear,Linear
+filter:MipMapLinearLinear,Linear
 scale:0.4
 上白罩裙l
 bounds:1716,21,285,332

@@ -20,8 +20,8 @@ public:
             friend auto operator<=>(SamplerState,SamplerState) = default;
         };
         SamplerState samplerState;
-        explicit Texture(QImage image) : QImage(std::move(image)) {}
-        Texture(QImage image, SamplerState state) : QImage(std::move(image)), samplerState(state) {}
+        explicit Texture(QImage image, SamplerState state = {spine::TextureFilter_Linear, spine::TextureFilter_Linear, spine::TextureWrap_ClampToEdge, spine::TextureWrap_ClampToEdge})
+            : QImage(std::move(image)), samplerState(state) {}
     };
 
     virtual void load(spine::AtlasPage& page, const spine::String& path)override
@@ -48,11 +48,12 @@ public:
         }
 
         // Store the texture in the page
-        Texture* texture = new Texture(std::move(image));
-        texture->samplerState.minFilter = page.minFilter;
-        texture->samplerState.magFilter = page.magFilter;
-        texture->samplerState.uWrap = page.uWrap;
-        texture->samplerState.vWrap = page.vWrap;
+        Texture::SamplerState state {
+            .minFilter = page.minFilter,
+            .magFilter = page.magFilter,
+            .uWrap = page.uWrap,
+            .vWrap = page.vWrap };
+        Texture* texture = new Texture(std::move(image),state);
         page.texture = texture;
 
         // Set texture dimensions (required)

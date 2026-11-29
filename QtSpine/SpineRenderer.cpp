@@ -114,9 +114,10 @@ void SpinePlayer::SpineRenderer::prepare()
                 // 每个唯一 texKey 只处理一次：建纹理 → 建 sampler → 建 SRB。
                 // 失败时 SRB 不建，render() 查不到自然跳过，和原行为一致。
                 std::set<QtTextureLoader::Texture*> seen;
-                for(const auto& group : m_frameGroups) {
-                    auto* texKey = group.texKey;
-                    if(!texKey || !seen.insert(texKey).second) continue;
+                for(auto texKey : m_frameGroups | std::views::transform(&FrameGroup::texKey)) {
+                    assert(texKey);
+                    if(seen.contains(texKey)) continue;
+                    seen.insert(texKey);
 
                     QRhiTexture* texture = acquireTexture(texKey, rub);
                     if(!texture) continue;
@@ -124,7 +125,7 @@ void SpinePlayer::SpineRenderer::prepare()
                     QRhiSampler* sampler = acquireSampler(texKey->samplerState);
                     if(!sampler) continue;
 
-                    acquireSrb(texKey, texture, sampler);
+                    acquireSrb(texKey, {texture, sampler});
                 }
             }
 
@@ -224,6 +225,9 @@ void SpinePlayer::SpineRenderer::render(const RenderState* state)
 
         auto it = m_srbCache.find(texKey);
         if(it == m_srbCache.end() or !it->second) continue;   // 纹理缺失
+
+        QRhiShaderResourceBindings* srb = acquireSrb(texKey);
+        if(!srb) continue;   // 纹理缺失 / SRB 建失败 / 未建过
 
         cb->setGraphicsPipeline(pipeline);
         cb->setScissor(scissor);   // 必须在绑定带 UsesScissor 的 pipeline 之后
@@ -500,10 +504,11 @@ QRhiSampler* SpinePlayer::SpineRenderer::acquireSampler(QtTextureLoader::Texture
 QRhiTexture* SpinePlayer::SpineRenderer::acquireTexture(QtTextureLoader::Texture* texKey, QRhiResourceUpdateBatch* rub)
 {
     assert(texKey);
-    assert(rub);
 
     if(auto it = m_textureCache.find(texKey); it != m_textureCache.end())
         return it->second.get();   // 可能为 nullptr：上次就失败了
+
+    if(!rub) return nullptr;//get only
 
     // 输入非法（atlas 里的图片打不开）：跳过引用它的批次
     if(texKey->isNull())[[unlikely]] {
@@ -540,15 +545,18 @@ QRhiTexture* SpinePlayer::SpineRenderer::acquireTexture(QtTextureLoader::Texture
 // SRB：指针由 m_srbCache 持有；失败时缓存 nullptr，避免每帧重试
 // ─────────────────────────────────────────────────────────────
 
-QRhiShaderResourceBindings* SpinePlayer::SpineRenderer::acquireSrb(QtTextureLoader::Texture* texKey, QRhiTexture* texture, QRhiSampler* sampler)
+QRhiShaderResourceBindings* SpinePlayer::SpineRenderer::acquireSrb(QtTextureLoader::Texture* texKey, std::pair<QRhiTexture*, QRhiSampler*> texture_sampler)
 {
+    auto&&[texture, sampler] = texture_sampler;
+
     assert(texKey);
-    assert(texture);
-    assert(sampler);
+    assert((!texture && !sampler) or (texture && sampler));
     assert(m_ubo);
 
     if(auto it = m_srbCache.find(texKey); it != m_srbCache.end())
         return it->second.get();   // 可能为 nullptr：上次就失败了
+
+    if(!texture or !sampler) return nullptr;//get only
 
     QRhiShaderResourceBindings* srb = m_rhi->newShaderResourceBindings();
     if(!srb)[[unlikely]]
