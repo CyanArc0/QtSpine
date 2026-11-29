@@ -514,7 +514,7 @@ QRhiTexture* SpinePlayer::SpineRenderer::acquireTexture(QtTextureLoader::Texture
     }
 
     // mip 链只在 min filter 需要 mipmap 时才分配：像素画（Nearest）既用不到，也省显存
-    const bool mipmapped = toMipmapMode(texKey->samplerState.minFilter) != QRhiSampler::None;
+    const bool mipmapped = SpineSampler::toMipmapMode(texKey->samplerState.minFilter) != QRhiSampler::None;
     const QRhiTexture::Flags textureFlags = mipmapped
         ? QRhiTexture::Flags(QRhiTexture::MipMapped | QRhiTexture::UsedWithGenerateMips)
         : QRhiTexture::Flags();

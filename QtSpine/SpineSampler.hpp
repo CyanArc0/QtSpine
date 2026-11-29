@@ -2,7 +2,7 @@
 #include<spine/Atlas.h>
 #include<rhi/qrhi.h>
 
-inline namespace SpineSampler
+namespace SpineSampler
 {
     inline constexpr QRhiSampler::Filter toMagFilter(spine::TextureFilter magFilter)noexcept
     {
