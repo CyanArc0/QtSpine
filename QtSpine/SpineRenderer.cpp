@@ -363,22 +363,26 @@ void SpinePlayer::SpineRenderer::initialize(QRhiRenderTarget* rt)
     // 链式创建：任何一条失败就停手，四条全部作废。
     // render() 只以 m_pipelineNormal 判断"能不能画"，不存在半残状态。
     m_pipelineNormal = createPipeline(rt, spine::BlendMode_Normal);
-    if(!m_pipelineNormal)[[unlikely]] goto pipeline_create_failed;
+    if(!m_pipelineNormal)[[unlikely]] goto pipeline_create_failed_1;
     m_pipelineAdditive = createPipeline(rt, spine::BlendMode_Additive);
-    if(!m_pipelineAdditive)[[unlikely]] goto pipeline_create_failed;
+    if(!m_pipelineAdditive)[[unlikely]] goto pipeline_create_failed_2;
     m_pipelineMultiply = createPipeline(rt, spine::BlendMode_Multiply);
-    if(!m_pipelineMultiply)[[unlikely]] goto pipeline_create_failed;
+    if(!m_pipelineMultiply)[[unlikely]] goto pipeline_create_failed_3;
     m_pipelineScreen = createPipeline(rt, spine::BlendMode_Screen);
-    if(!m_pipelineScreen)[[unlikely]] goto pipeline_create_failed;
+    if(!m_pipelineScreen)[[unlikely]] goto pipeline_create_failed_4;
 
     return;
 
     {
     pipeline_create_failed:
         m_pipelineScreen.reset();
+    pipeline_create_failed_4:
         m_pipelineMultiply.reset();
+    pipeline_create_failed_3:
         m_pipelineAdditive.reset();
+    pipeline_create_failed_2:
         m_pipelineNormal.reset();
+    pipeline_create_failed_1:
         m_geometryState = State::Failed;
         return;
     }
