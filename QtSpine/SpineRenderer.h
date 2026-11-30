@@ -29,7 +29,7 @@ protected:
     void synchronize(SpinePlayer* item); // 由 updatePaintNode() 在同步阶段调用（此时 GUI 线程被阻塞）
     void initialize(QRhiRenderTarget* rt);
 
-    std::unique_ptr<QRhiGraphicsPipeline> createPipeline(QRhiRenderTarget* rt, spine::BlendMode blendMode);
+    std::unique_ptr<QRhiGraphicsPipeline> createPipeline(QRhiRenderTarget* rt, QRhiShaderResourceBindings* layoutSrb, spine::BlendMode blendMode);
     QRhiSampler* acquireSampler(QtTextureLoader::Texture::SamplerState samplerState);
     QRhiTexture* acquireTexture(QtTextureLoader::Texture* texKey, QRhiResourceUpdateBatch* rub = nullptr);
     QRhiShaderResourceBindings* acquireSrb(QtTextureLoader::Texture* texKey, std::pair<QRhiTexture*, QRhiSampler*> texture_sampler = {});
@@ -56,7 +56,6 @@ private:
     std::map<QtTextureLoader::Texture::SamplerState, std::unique_ptr<QRhiSampler>> m_samplerCache;
     std::map<QtTextureLoader::Texture*, std::unique_ptr<QRhiTexture>> m_textureCache;
 
-    std::unique_ptr<QRhiShaderResourceBindings> m_dummySrb;
     std::map<QtTextureLoader::Texture*, std::unique_ptr<QRhiShaderResourceBindings>> m_srbCache;
 
     std::unique_ptr<QRhiGraphicsPipeline> m_pipelineNormal;

@@ -41,7 +41,6 @@ void SpinePlayer::SpineRenderer::prepare()
         return;
 
     assert(m_ubo);
-    assert(m_dummySrb);
     assert(m_pipelineNormal);
     assert(m_pipelineAdditive);
     assert(m_pipelineMultiply);
@@ -60,10 +59,10 @@ void SpinePlayer::SpineRenderer::prepare()
     // 顶点/索引/纹理只在内容真的变过（synchronize 跑过）时重建：
     // 窗口因为其它 item 重绘时，没必要把同样的几何再算一遍、再传一遍。
     if(m_geometryState == State::Pending) {
-        m_vertexData.clear();
-        m_indexData.clear();
-        m_frameGroups.clear();
         {
+            m_frameGroups.clear();
+            m_indexData.clear();
+            m_vertexData.clear();
             // buildGeometry：把 render command 合并成"同纹理 + 同混合模式"的批次
             spine::RenderCommand* cmd = m_renderCommands;
             while(cmd) {
@@ -109,7 +108,7 @@ void SpinePlayer::SpineRenderer::prepare()
             }
         }
 
-        if(!m_vertexData.empty()) {
+        if(not m_frameGroups.empty()) {
             {
                 // 每个唯一 texKey 只处理一次：建纹理 → 建 sampler → 建 SRB。
                 // 失败时 SRB 不建，render() 查不到自然跳过，和原行为一致。
@@ -216,11 +215,11 @@ void SpinePlayer::SpineRenderer::render(const RenderState* state)
     for(const auto &[texKey, blendMode, indexOffset, indexCount] : m_frameGroups) {
         QRhiGraphicsPipeline* pipeline = nullptr;
         switch(blendMode) {
-        default:
         case spine::BlendMode_Normal:   pipeline = m_pipelineNormal.get();   break;
         case spine::BlendMode_Additive: pipeline = m_pipelineAdditive.get(); break;
         case spine::BlendMode_Multiply: pipeline = m_pipelineMultiply.get(); break;
         case spine::BlendMode_Screen:   pipeline = m_pipelineScreen.get();   break;
+        default: continue;
         }
 
         auto it = m_srbCache.find(texKey);
@@ -246,7 +245,6 @@ void SpinePlayer::SpineRenderer::releaseResources()
     m_pipelineNormal.reset();
 
     m_srbCache.clear();   // 先清 SRB：它们持有纹理与 sampler 的裸指针
-    m_dummySrb.reset();
 
     m_textureCache.clear();
     m_samplerCache.clear();
@@ -330,25 +328,25 @@ void SpinePlayer::SpineRenderer::initialize(QRhiRenderTarget* rt)
         }
     }
 
-    if(!m_dummySrb) {
-        // 只是给 pipeline 提供布局，绑定的资源无所谓（见 qrhi.cpp 中
-        // QRhiGraphicsPipeline::setShaderResourceBindings 的说明），
-        // 真正绘制时换成 acquireSrb() 建的那份。
-        m_dummySrb.reset(m_rhi->newShaderResourceBindings());
-        if(!m_dummySrb)[[unlikely]]
-            error_handling::panic("Spine RHI: out of memory while creating shader resource bindings");
+    std::unique_ptr<QRhiShaderResourceBindings> layoutSrb;
+    // 只是给 pipeline 提供布局，绑定的资源无所谓（见 qrhi.cpp 中
+    // QRhiGraphicsPipeline::setShaderResourceBindings 的说明），
+    // 真正绘制时换成 acquireSrb() 建的那份。
+    layoutSrb.reset(m_rhi->newShaderResourceBindings());
+    if(!layoutSrb)[[unlikely]]
+        error_handling::panic("Spine RHI: out of memory while creating shader resource bindings");
 
-        m_dummySrb->setBindings({
-            QRhiShaderResourceBinding::uniformBuffer(0, QRhiShaderResourceBinding::VertexStage | QRhiShaderResourceBinding::FragmentStage, m_ubo.get()),
-            QRhiShaderResourceBinding::sampledTexture(1, QRhiShaderResourceBinding::FragmentStage, nullptr, nullptr)
-        });
-        if(!m_dummySrb->create())[[unlikely]] {
-            error_handling::warn(u"Spine RHI: failed to create shader resource bindings; rendering disabled"_s);
-            m_dummySrb.reset();
-            m_geometryState = State::Failed;
-            return;
-        }
+    layoutSrb->setBindings({
+        QRhiShaderResourceBinding::uniformBuffer(0, QRhiShaderResourceBinding::VertexStage | QRhiShaderResourceBinding::FragmentStage, m_ubo.get()),
+        QRhiShaderResourceBinding::sampledTexture(1, QRhiShaderResourceBinding::FragmentStage, nullptr, nullptr)
+    });
+    if(!layoutSrb->create())[[unlikely]] {
+        error_handling::warn(u"Spine RHI: failed to create shader resource bindings; rendering disabled"_s);
+        layoutSrb.reset();
+        m_geometryState = State::Failed;
+        return;
     }
+
 
     // ── pipeline 与 render pass 格式、采样数绑定；render target 可能变（例如开了 layer）──
     const bool pipelinesReady = m_pipelineNormal && m_pipelineAdditive && m_pipelineMultiply && m_pipelineScreen;
@@ -362,13 +360,13 @@ void SpinePlayer::SpineRenderer::initialize(QRhiRenderTarget* rt)
 
     // 链式创建：任何一条失败就停手，四条全部作废。
     // render() 只以 m_pipelineNormal 判断"能不能画"，不存在半残状态。
-    m_pipelineNormal = createPipeline(rt, spine::BlendMode_Normal);
+    m_pipelineNormal = createPipeline(rt, layoutSrb.get(), spine::BlendMode_Normal);
     if(!m_pipelineNormal)[[unlikely]] goto pipeline_create_failed_1;
-    m_pipelineAdditive = createPipeline(rt, spine::BlendMode_Additive);
+    m_pipelineAdditive = createPipeline(rt, layoutSrb.get(), spine::BlendMode_Additive);
     if(!m_pipelineAdditive)[[unlikely]] goto pipeline_create_failed_2;
-    m_pipelineMultiply = createPipeline(rt, spine::BlendMode_Multiply);
+    m_pipelineMultiply = createPipeline(rt, layoutSrb.get(), spine::BlendMode_Multiply);
     if(!m_pipelineMultiply)[[unlikely]] goto pipeline_create_failed_3;
-    m_pipelineScreen = createPipeline(rt, spine::BlendMode_Screen);
+    m_pipelineScreen = createPipeline(rt, layoutSrb.get(), spine::BlendMode_Screen);
     if(!m_pipelineScreen)[[unlikely]] goto pipeline_create_failed_4;
 
     return;
@@ -388,12 +386,12 @@ void SpinePlayer::SpineRenderer::initialize(QRhiRenderTarget* rt)
     }
 }
 
-std::unique_ptr<QRhiGraphicsPipeline> SpinePlayer::SpineRenderer::createPipeline(QRhiRenderTarget* rt, spine::BlendMode blendMode)
+std::unique_ptr<QRhiGraphicsPipeline> SpinePlayer::SpineRenderer::createPipeline(QRhiRenderTarget* rt, QRhiShaderResourceBindings* layoutSrb, spine::BlendMode blendMode)
 {
     assert(rt);
+    assert(layoutSrb);
     assert(blendMode==spine::BlendMode_Normal or blendMode==spine::BlendMode_Additive or blendMode==spine::BlendMode_Multiply or blendMode==spine::BlendMode_Screen);
     assert(m_rhi);
-    assert(m_dummySrb);
 
     const QShader &vs = SpineShader::vertexShader();
     const QShader &fs = SpineShader::fragmentShader();
@@ -420,7 +418,7 @@ std::unique_ptr<QRhiGraphicsPipeline> SpinePlayer::SpineRenderer::createPipeline
         { QRhiShaderStage::Fragment, fs },
     });
 
-    pipeline->setShaderResourceBindings(m_dummySrb.get());
+    pipeline->setShaderResourceBindings(layoutSrb);
 
     // 需要响应场景图的裁剪（QSGRenderNode::RenderState::scissorRect）：
     // 声明 UsesScissor 后，render() 每次都必须给出 scissor 矩形。
