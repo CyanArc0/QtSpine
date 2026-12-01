@@ -184,10 +184,10 @@ void SpinePlayer::SpineRenderer::render(const RenderState* state)
         return;
     assert(m_vbo);
     assert(m_ibo);
-    assert(m_blendMask[spine::BlendMode_Normal] != !m_pipelines[spine::BlendMode_Normal]);
-    assert(m_blendMask[spine::BlendMode_Additive] != !m_pipelines[spine::BlendMode_Additive]);
-    assert(m_blendMask[spine::BlendMode_Multiply] != !m_pipelines[spine::BlendMode_Multiply]);
-    assert(m_blendMask[spine::BlendMode_Screen] != !m_pipelines[spine::BlendMode_Screen]);
+    assert(m_blendMask[spine::BlendMode_Normal] == !!m_pipelines[spine::BlendMode_Normal]);
+    assert(m_blendMask[spine::BlendMode_Additive] == !!m_pipelines[spine::BlendMode_Additive]);
+    assert(m_blendMask[spine::BlendMode_Multiply] == !!m_pipelines[spine::BlendMode_Multiply]);
+    assert(m_blendMask[spine::BlendMode_Screen] == !!m_pipelines[spine::BlendMode_Screen]);
 
     QRhiCommandBuffer* cb = this->commandBuffer();
     assert(cb);
@@ -229,10 +229,10 @@ void SpinePlayer::SpineRenderer::render(const RenderState* state)
 void SpinePlayer::SpineRenderer::releaseResources()
 {
     // 按"引用方 → 被引用方"倒序释放
-    for(auto& pipeline : m_pipelines)
+    for(auto& pipeline : m_pipelines | std::views::reverse)
         pipeline.reset();
 
-    m_srbCache.clear();   // 先清 SRB：它们持有纹理与 sampler 的裸指针
+    m_srbCache.clear();
 
     m_textureCache.clear();
     m_samplerCache.clear();
@@ -255,7 +255,7 @@ void SpinePlayer::SpineRenderer::synchronize(SpinePlayer* item)
     if(m_geometryState == State::Valid)
         m_geometryState = State::Pending;
 
-    const bool texturesNeedReset = item->texturesNeedReset;
+    const bool assetsChanged = item->texturesNeedReset;
     if(item->texturesNeedReset) {
         // 纹理换了：引用旧纹理的 SRB 必须一起清掉；
         // sampler 只跟 filter / wrap 有关，与纹理无关，可以继续复用
@@ -269,7 +269,7 @@ void SpinePlayer::SpineRenderer::synchronize(SpinePlayer* item)
         return;
     }
 
-    if(texturesNeedReset) {   // 只在需要时收集一次
+    if(assetsChanged) {   // 只在需要时收集一次
         assert(item->skeletonData);
         spine::Vector<spine::SlotData*>& slotList = item->skeletonData->getSlots();
         for(spine::BlendMode blendMode : std::span(slotList.buffer(),slotList.size()) | std::views::transform(&spine::SlotData::getBlendMode))
@@ -325,20 +325,18 @@ void SpinePlayer::SpineRenderer::initialize(QRhiRenderTarget* rt)
     }
 
     // ── pipeline 与 render pass 格式、采样数绑定；render target 可能变（例如开了 layer）──
-    //const bool pipelinesReady = m_pipelineNormal && m_pipelineAdditive && m_pipelineMultiply && m_pipelineScreen;
-    //if(pipelinesReady && sameFingerprint)
-    //    return;
-
     const bool pipelinesReady = (m_blendMask[spine::BlendMode_Normal] == !!m_pipelines[spine::BlendMode_Normal])
                             and (m_blendMask[spine::BlendMode_Additive] == !!m_pipelines[spine::BlendMode_Additive])
                             and (m_blendMask[spine::BlendMode_Multiply] == !!m_pipelines[spine::BlendMode_Multiply])
                             and (m_blendMask[spine::BlendMode_Screen] == !!m_pipelines[spine::BlendMode_Screen]);
     if(pipelinesReady and sameFingerprint)
         return;
-    m_pipelines[spine::BlendMode_Screen].reset();
-    m_pipelines[spine::BlendMode_Multiply].reset();
-    m_pipelines[spine::BlendMode_Additive].reset();
-    m_pipelines[spine::BlendMode_Normal].reset();
+    if(!sameFingerprint) {
+        m_pipelines[spine::BlendMode_Screen].reset();
+        m_pipelines[spine::BlendMode_Multiply].reset();
+        m_pipelines[spine::BlendMode_Additive].reset();
+        m_pipelines[spine::BlendMode_Normal].reset();
+    }
 
     // 只是给 pipeline 提供布局，绑定的资源无所谓（见 qrhi.cpp 中
     // QRhiGraphicsPipeline::setShaderResourceBindings 的说明），
