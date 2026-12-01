@@ -16,3 +16,6 @@ inline spine::String qspine_cast(const QString& s)
 {
     return spine::String(s.toUtf8().constData());
 }
+
+//template<template<typename>typename>
+//auto qspine_cast(const auto&);

@@ -9,6 +9,8 @@
 #include<cstddef>
 #include<cstdint>
 #include<utility>
+#include<bitset>
+#include<array>
 #include<rhi/qrhi.h>
 #include<spine/spine.h>
 #include"QtTextureLoader.hpp"
@@ -50,22 +52,19 @@ private:
 
     std::unique_ptr<QRhiBuffer> m_ubo;
 
-    std::unique_ptr<QRhiBuffer> m_vbuf;
-    std::unique_ptr<QRhiBuffer> m_ibuf;
+    std::unique_ptr<QRhiBuffer> m_vbo;
+    std::unique_ptr<QRhiBuffer> m_ibo;
 
     std::map<QtTextureLoader::Texture::SamplerState, std::unique_ptr<QRhiSampler>> m_samplerCache;
     std::map<QtTextureLoader::Texture*, std::unique_ptr<QRhiTexture>> m_textureCache;
 
     std::map<QtTextureLoader::Texture*, std::unique_ptr<QRhiShaderResourceBindings>> m_srbCache;
 
-    std::unique_ptr<QRhiGraphicsPipeline> m_pipelineNormal;
-    std::unique_ptr<QRhiGraphicsPipeline> m_pipelineAdditive;
-    std::unique_ptr<QRhiGraphicsPipeline> m_pipelineMultiply;
-    std::unique_ptr<QRhiGraphicsPipeline> m_pipelineScreen;
+    std::array<std::unique_ptr<QRhiGraphicsPipeline>, 4> m_pipelines;
 
+    std::bitset<4> m_blendMask;
     spine::RenderCommand* m_renderCommands = nullptr;
-    QVector2D m_transformScale;
-    QVector2D m_transformOffset;
+    QVector2D m_transformScale, m_transformOffset;
 
     std::vector<SpineVertex> m_vertexData;
     std::vector<uint32_t> m_indexData;

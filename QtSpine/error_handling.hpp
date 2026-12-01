@@ -5,7 +5,6 @@
 #include<cstdio>
 #include<cassert>
 
-//#define ASSERT(...) assert((__VA_ARGS__))
 namespace error_handling
 {
     inline void warn(const QString& s)
@@ -22,3 +21,100 @@ namespace error_handling
         std::abort();
     }
 }
+#ifndef NDEBUG
+
+#define LOG qDebug()<<
+//#define ASSERT(...) assert((__VA_ARGS__))
+
+#include<initializer_list>
+#include<ranges>
+
+template <typename T>
+constexpr bool is_in_list(T v, std::initializer_list<T> list)noexcept
+{
+    for(const auto& a : list)
+        if(a == v)
+            return true;
+    return false;
+}
+template <typename T>
+constexpr bool is_in_list(T v, const std::ranges::input_range auto& list)noexcept
+{
+    for(const auto& a : list)
+        if(a == v)
+            return true;
+    return false;
+}
+static_assert(is_in_list(1,{1,2,3}));
+
+#include<cstddef>
+#include<array>
+#include<concepts>
+#include<type_traits>
+#include<utility>
+
+template <typename T, std::size_t N>
+struct in_list : std::array<T, N>
+{
+    friend constexpr bool operator->*(T v, const in_list<T, N>& list)noexcept
+    {
+        return is_in_list(v,list);
+    }
+};
+template <typename T, typename... Ts>
+    requires (std::same_as<T, Ts> && ...)
+in_list(T, Ts...) -> in_list<T, 1 + sizeof...(Ts)>;
+
+template <typename T, typename... Ts>
+    requires (std::same_as<T, Ts> && ...)
+constexpr auto is_in(T&& v, Ts&&... vs) noexcept
+    -> in_list<std::remove_cvref_t<T>, 1 + sizeof...(Ts)>
+{
+    return {std::forward<T>(v), std::forward<Ts>(vs)...};
+}
+
+static_assert(0->*in_list{1,2,3} == false);
+static_assert(2->*is_in(1,2,3) == true);
+
+#include<spine/BlendMode.h>
+#include<spine/Atlas.h>
+
+template<typename T>
+constexpr auto is_in_enum()noexcept;
+
+template<>
+constexpr auto is_in_enum<spine::BlendMode>()noexcept
+{
+    static_assert(spine::BlendMode_Normal == 0);
+    static_assert(spine::BlendMode_Additive == 1);
+    static_assert(spine::BlendMode_Multiply == 2);
+    static_assert(spine::BlendMode_Screen == 3);
+    return in_list{spine::BlendMode_Normal,spine::BlendMode_Additive,spine::BlendMode_Multiply,spine::BlendMode_Screen};
+}
+
+template<>
+constexpr auto is_in_enum<spine::TextureFilter>()noexcept
+{
+    return in_list {
+        spine::TextureFilter_Unknown,
+        spine::TextureFilter_Nearest,
+        spine::TextureFilter_Linear,
+        spine::TextureFilter_MipMap,
+        spine::TextureFilter_MipMapNearestNearest,
+        spine::TextureFilter_MipMapLinearNearest,
+        spine::TextureFilter_MipMapNearestLinear,
+        spine::TextureFilter_MipMapLinearLinear
+    };
+}
+
+template<>
+constexpr auto is_in_enum<spine::TextureWrap>()noexcept
+{
+    return in_list {
+        spine::TextureWrap_MirroredRepeat,
+        spine::TextureWrap_ClampToEdge,
+        spine::TextureWrap_Repeat
+    };
+}
+
+#endif//NDEBUG
