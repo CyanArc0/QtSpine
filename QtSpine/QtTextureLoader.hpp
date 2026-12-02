@@ -4,6 +4,7 @@
 #include<spine/SpineString.h>
 #include<QImage>
 #include<QString>
+#include<QColorSpace>
 #include"qspine_cast.hpp"
 #include"error_handling.hpp"
 
@@ -36,16 +37,11 @@ public:
             return;
         }
 
-        // ✅ 根据 AtlasPage::pma 决定是否预乘，仅在这里做一次
-        if(page.pma) {
-            // 源已预乘：只重排字节序，不执行预乘
-            image = image.convertToFormat(QImage::Format_RGBA8888);
-            // 然后只改格式标记，像素值一字节不改
+        image = image.convertToFormat(QImage::Format_RGBA8888);
+        if(page.pma)
             image.reinterpretAsFormat(QImage::Format_RGBA8888_Premultiplied);
-        } else {
-            // 源非预乘：convertToFormat 会正确执行一次预乘
-            image = image.convertToFormat(QImage::Format_RGBA8888_Premultiplied);
-        }
+        image.convertToColorSpace(QColorSpace::SRgb);
+        image = image.convertToFormat(QImage::Format_RGBA8888_Premultiplied);
 
         // Store the texture in the page
         Texture::SamplerState state {
@@ -53,7 +49,7 @@ public:
             .magFilter = page.magFilter,
             .uWrap = page.uWrap,
             .vWrap = page.vWrap };
-        Texture* texture = new Texture(std::move(image),state);
+        Texture* texture = new Texture(std::move(image), state);
         page.texture = texture;
 
         // Set texture dimensions (required)

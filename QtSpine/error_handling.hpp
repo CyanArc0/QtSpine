@@ -23,8 +23,23 @@ namespace error_handling
 }
 #ifndef NDEBUG
 
-//#define LOG qDebug()<<
 //#define ASSERT(...) assert((__VA_ARGS__))
+
+#include<utility>
+struct _LOG_print_t
+{
+    QDebug os;
+    _LOG_print_t& operator=(auto&& a)
+    {
+        os<<std::forward<decltype(a)>(a);
+        return *this;
+    }
+    _LOG_print_t& operator,(auto&& a)
+    {
+        return *this = std::forward<decltype(a)>(a);
+    }
+};
+#define LOG _LOG_print_t{qDebug()}=
 
 #include<initializer_list>
 #include<ranges>
@@ -80,6 +95,7 @@ static_assert(2->*is_in(1,2,3) == true);
 #include<spine/Atlas.h>
 
 template<typename T>
+    requires std::is_enum_v<T>
 constexpr auto is_in_enum()noexcept;
 
 template<>

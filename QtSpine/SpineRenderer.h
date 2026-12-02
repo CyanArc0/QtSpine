@@ -15,11 +15,7 @@
 #include<spine/spine.h>
 #include"QtTextureLoader.hpp"
 #include"SpineVertex.h"
-
-static_assert(spine::BlendMode_Normal == 0);
-static_assert(spine::BlendMode_Additive == 1);
-static_assert(spine::BlendMode_Multiply == 2);
-static_assert(spine::BlendMode_Screen == 3);
+#include"SpineBlend.hpp"
 
 class SpinePlayer::SpineRenderer : public QSGRenderNode
 {
@@ -65,9 +61,9 @@ private:
 
     std::map<QtTextureLoader::Texture*, std::unique_ptr<QRhiShaderResourceBindings>> m_srbCache;
 
-    std::array<std::unique_ptr<QRhiGraphicsPipeline>, 4> m_pipelines;
+    std::array<std::unique_ptr<QRhiGraphicsPipeline>, SpineBlend::blendModeCount> m_pipelines;
 
-    std::bitset<4> m_blendMask;
+    std::bitset<SpineBlend::blendModeCount> m_blendMask;
     spine::RenderCommand* m_renderCommands = nullptr;
     QVector2D m_transformScale, m_transformOffset;
 

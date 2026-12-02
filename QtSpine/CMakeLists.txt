@@ -40,6 +40,7 @@ qt_add_qml_module(QtSpine
         SpineUniforms.h
         SpineShader.hpp
         SpineSampler.hpp
+        SpineBlend.hpp
 )
 
 # 编译着色器为 .qsb

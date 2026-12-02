@@ -14,6 +14,8 @@
 #include"SpineUniforms.h"
 #include"SpineShader.hpp"
 #include"SpineSampler.hpp"
+#include"SpineBlend.hpp"
+#include"qspine_cast.hpp"
 #include"error_handling.hpp"
 
 using namespace Qt::StringLiterals;
@@ -271,8 +273,7 @@ void SpinePlayer::SpineRenderer::synchronize(SpinePlayer* item)
 
     if(m_blendMask.none()) {   // 只在需要时收集一次
         assert(item->skeletonData);
-        spine::Vector<spine::SlotData*>& slotList = item->skeletonData->getSlots();
-        for(spine::BlendMode blendMode : std::span(slotList.buffer(),slotList.size()) | std::views::transform(&spine::SlotData::getBlendMode))
+        for(spine::BlendMode blendMode : qspine_cast<std::span>(item->skeletonData->getSlots()) | std::views::transform(&spine::SlotData::getBlendMode))
             assert(blendMode->*is_in_enum<spine::BlendMode>()), m_blendMask[blendMode] = true;
     }
 
@@ -357,32 +358,13 @@ void SpinePlayer::SpineRenderer::initialize()
         return;
     }
 
-    if(std::as_const(m_blendMask)[spine::BlendMode_Normal] and not m_pipelines[spine::BlendMode_Normal]) {
-        m_pipelines[spine::BlendMode_Normal] = createPipeline(rt, layoutSrb.get(), spine::BlendMode_Normal);
-        if(!m_pipelines[spine::BlendMode_Normal])[[unlikely]] {
-            m_geometryState = State::Failed;
-            return;
-        }
-    }
-    if(std::as_const(m_blendMask)[spine::BlendMode_Additive] and not m_pipelines[spine::BlendMode_Additive]) {
-        m_pipelines[spine::BlendMode_Additive] = createPipeline(rt, layoutSrb.get(), spine::BlendMode_Additive);
-        if(!m_pipelines[spine::BlendMode_Additive])[[unlikely]] {
-            m_geometryState = State::Failed;
-            return;
-        }
-    }
-    if(std::as_const(m_blendMask)[spine::BlendMode_Multiply] and not m_pipelines[spine::BlendMode_Multiply]) {
-        m_pipelines[spine::BlendMode_Multiply] = createPipeline(rt, layoutSrb.get(), spine::BlendMode_Multiply);
-        if(!m_pipelines[spine::BlendMode_Multiply])[[unlikely]] {
-            m_geometryState = State::Failed;
-            return;
-        }
-    }
-    if(std::as_const(m_blendMask)[spine::BlendMode_Screen] and not m_pipelines[spine::BlendMode_Screen]) {
-        m_pipelines[spine::BlendMode_Screen] = createPipeline(rt, layoutSrb.get(), spine::BlendMode_Screen);
-        if(!m_pipelines[spine::BlendMode_Screen])[[unlikely]] {
-            m_geometryState = State::Failed;
-            return;
+    for(spine::BlendMode blendMode : SpineBlend::allBlendModes) {
+        if(std::as_const(m_blendMask)[blendMode] and not m_pipelines[blendMode]) {
+            m_pipelines[blendMode] = createPipeline(rt, layoutSrb.get(), blendMode);
+            if(!m_pipelines[blendMode])[[unlikely]] {
+                m_geometryState = State::Failed;
+                return;
+            }
         }
     }
 }
@@ -425,36 +407,7 @@ std::unique_ptr<QRhiGraphicsPipeline> SpinePlayer::SpineRenderer::createPipeline
     // 声明 UsesScissor 后，render() 每次都必须给出 scissor 矩形。
     pipeline->setFlags(QRhiGraphicsPipeline::UsesScissor);
 
-    // 混合因子对齐 spine-webgl 实现：
-    QRhiGraphicsPipeline::TargetBlend blend;
-    blend.enable = true;
-    switch(blendMode) {
-    case spine::BlendMode_Normal:
-        blend.srcColor = QRhiGraphicsPipeline::One;
-        blend.dstColor = QRhiGraphicsPipeline::OneMinusSrcAlpha;
-        blend.srcAlpha = QRhiGraphicsPipeline::One;
-        blend.dstAlpha = QRhiGraphicsPipeline::OneMinusSrcAlpha;
-        break;
-    case spine::BlendMode_Additive:
-        blend.srcColor = QRhiGraphicsPipeline::One;
-        blend.dstColor = QRhiGraphicsPipeline::One;
-        blend.srcAlpha = QRhiGraphicsPipeline::One;
-        blend.dstAlpha = QRhiGraphicsPipeline::One;
-        break;
-    case spine::BlendMode_Multiply:
-        blend.srcColor = QRhiGraphicsPipeline::DstColor;
-        blend.dstColor = QRhiGraphicsPipeline::OneMinusSrcAlpha;
-        blend.srcAlpha = QRhiGraphicsPipeline::One;
-        blend.dstAlpha = QRhiGraphicsPipeline::OneMinusSrcAlpha;
-        break;
-    case spine::BlendMode_Screen:
-        blend.srcColor = QRhiGraphicsPipeline::One;
-        blend.dstColor = QRhiGraphicsPipeline::OneMinusSrcColor;
-        blend.srcAlpha = QRhiGraphicsPipeline::One;
-        blend.dstAlpha = QRhiGraphicsPipeline::OneMinusSrcColor;
-        break;
-    }
-    pipeline->setTargetBlends({blend});
+    pipeline->setTargetBlends({SpineBlend::targetBlend(blendMode)});
     pipeline->setSampleCount(rt->sampleCount());
     pipeline->setTopology(QRhiGraphicsPipeline::Triangles);
     pipeline->setRenderPassDescriptor(rt->renderPassDescriptor());
