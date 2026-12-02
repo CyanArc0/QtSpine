@@ -23,7 +23,7 @@ namespace error_handling
 }
 #ifndef NDEBUG
 
-#define LOG qDebug()<<
+//#define LOG qDebug()<<
 //#define ASSERT(...) assert((__VA_ARGS__))
 
 #include<initializer_list>
@@ -85,17 +85,17 @@ constexpr auto is_in_enum()noexcept;
 template<>
 constexpr auto is_in_enum<spine::BlendMode>()noexcept
 {
-    static_assert(spine::BlendMode_Normal == 0);
-    static_assert(spine::BlendMode_Additive == 1);
-    static_assert(spine::BlendMode_Multiply == 2);
-    static_assert(spine::BlendMode_Screen == 3);
-    return in_list{spine::BlendMode_Normal,spine::BlendMode_Additive,spine::BlendMode_Multiply,spine::BlendMode_Screen};
+    return in_list{
+        spine::BlendMode_Normal,
+        spine::BlendMode_Additive,
+        spine::BlendMode_Multiply,
+        spine::BlendMode_Screen };
 }
 
 template<>
 constexpr auto is_in_enum<spine::TextureFilter>()noexcept
 {
-    return in_list {
+    return in_list{
         spine::TextureFilter_Unknown,
         spine::TextureFilter_Nearest,
         spine::TextureFilter_Linear,
@@ -103,18 +103,16 @@ constexpr auto is_in_enum<spine::TextureFilter>()noexcept
         spine::TextureFilter_MipMapNearestNearest,
         spine::TextureFilter_MipMapLinearNearest,
         spine::TextureFilter_MipMapNearestLinear,
-        spine::TextureFilter_MipMapLinearLinear
-    };
+        spine::TextureFilter_MipMapLinearLinear };
 }
 
 template<>
 constexpr auto is_in_enum<spine::TextureWrap>()noexcept
 {
-    return in_list {
+    return in_list{
         spine::TextureWrap_MirroredRepeat,
         spine::TextureWrap_ClampToEdge,
-        spine::TextureWrap_Repeat
-    };
+        spine::TextureWrap_Repeat };
 }
 
 #endif//NDEBUG

@@ -16,6 +16,11 @@
 #include"QtTextureLoader.hpp"
 #include"SpineVertex.h"
 
+static_assert(spine::BlendMode_Normal == 0);
+static_assert(spine::BlendMode_Additive == 1);
+static_assert(spine::BlendMode_Multiply == 2);
+static_assert(spine::BlendMode_Screen == 3);
+
 class SpinePlayer::SpineRenderer : public QSGRenderNode
 {
     friend QSGNode* SpinePlayer::updatePaintNode(QSGNode* oldNode, UpdatePaintNodeData* updateInfo);
@@ -29,7 +34,7 @@ public:
 
 protected:
     void synchronize(SpinePlayer* item); // 由 updatePaintNode() 在同步阶段调用（此时 GUI 线程被阻塞）
-    void initialize(QRhiRenderTarget* rt);
+    void initialize();
 
     std::unique_ptr<QRhiGraphicsPipeline> createPipeline(QRhiRenderTarget* rt, QRhiShaderResourceBindings* layoutSrb, spine::BlendMode blendMode);
     QRhiSampler* acquireSampler(QtTextureLoader::Texture::SamplerState samplerState);
@@ -44,7 +49,7 @@ private:
         std::size_t indexCount;
     };
     using Fingerprint = std::pair<int,QVector<quint32>>;
-    enum class State : int8_t {Failed = -1, Pending = 0, Valid = +1};
+    enum class State : int8_t {Failed = -1, Pending = 0, Valid = 1};
 
     QRhi* m_rhi = nullptr;
     Fingerprint m_fingerprint;
