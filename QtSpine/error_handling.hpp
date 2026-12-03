@@ -26,20 +26,16 @@ namespace error_handling
 //#define ASSERT(...) assert((__VA_ARGS__))
 
 #include<utility>
-struct _LOG_print_t
+struct LOG_Debug_t
 {
     QDebug os;
-    _LOG_print_t& operator=(auto&& a)
+    LOG_Debug_t& operator,(const auto& a)
     {
-        os<<std::forward<decltype(a)>(a);
+        os << a;
         return *this;
     }
-    _LOG_print_t& operator,(auto&& a)
-    {
-        return *this = std::forward<decltype(a)>(a);
-    }
 };
-#define LOG _LOG_print_t{qDebug()}=
+#define LOG LOG_Debug_t{qDebug()},
 
 #include<initializer_list>
 #include<ranges>
