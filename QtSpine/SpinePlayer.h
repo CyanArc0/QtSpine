@@ -125,5 +125,5 @@ private:
     QElapsedTimer times;
     uint64_t time = 0;
 
-    bool texturesNeedReset = false;
+    bool assetsDirty = false;
 };

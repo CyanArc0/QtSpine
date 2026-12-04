@@ -292,7 +292,7 @@ void SpinePlayer::clearAssets()
     skeletonData.reset();
     atlas.reset();
 
-    texturesNeedReset = true;   // 让渲染端丢掉纹理 / SRB 缓存
+    assetsDirty = true;   // 让渲染端丢掉纹理 / SRB 缓存
 
     emit skeletonWidthChanged();
     emit skeletonHeightChanged();
@@ -357,7 +357,7 @@ bool SpinePlayer::loadAssets(const QUrl& skeletonSource, const QUrl& atlasSource
     setImplicitWidth(skeletonData->getWidth());
     setImplicitHeight(skeletonData->getHeight());
 
-    texturesNeedReset = true;
+    assetsDirty = true;
     time = times.elapsed();
 
     assert(atlas);

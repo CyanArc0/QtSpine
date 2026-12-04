@@ -34,13 +34,15 @@ void SpinePlayer::SpineRenderer::prepare()
     QRhiRenderTarget* rt = this->renderTarget();
     assert(rt);
 
+    assert(rt->rhi());
     if(m_rhi != rt->rhi()) {
         // 换了设备：旧对象都属于上一个 QRhi
-        if (m_rhi != nullptr)
+        if(m_rhi != nullptr)
             releaseResources();
         m_rhi = rt->rhi();
     }
 
+    assert(rt->renderPassDescriptor());
     Fingerprint fingerprint = {rt->sampleCount(), rt->renderPassDescriptor()->serializedFormat()};
     const bool sameFingerprint = m_fingerprint == fingerprint;
     m_fingerprint = std::move(fingerprint);
@@ -62,19 +64,17 @@ void SpinePlayer::SpineRenderer::prepare()
 
     preparePipeline(rt);
 
-    // 资源层失败：initialize 已设 failed，等环境变化或 releaseResources() 再试
-    if(m_geometryState == State::Failed)
+    if(m_geometryState == State::Failed)[[unlikely]]
         return;
 
-    assert(not m_blendMask[spine::BlendMode_Normal] or m_pipelines[spine::BlendMode_Normal]);
-    assert(not m_blendMask[spine::BlendMode_Additive] or m_pipelines[spine::BlendMode_Additive]);
-    assert(not m_blendMask[spine::BlendMode_Multiply] or m_pipelines[spine::BlendMode_Multiply]);
-    assert(not m_blendMask[spine::BlendMode_Screen] or m_pipelines[spine::BlendMode_Screen]);
+    assert(!m_blendMask[spine::BlendMode_Normal] || m_pipelines[spine::BlendMode_Normal]);
+    assert(!m_blendMask[spine::BlendMode_Additive] || m_pipelines[spine::BlendMode_Additive]);
+    assert(!m_blendMask[spine::BlendMode_Multiply] || m_pipelines[spine::BlendMode_Multiply]);
+    assert(!m_blendMask[spine::BlendMode_Screen] || m_pipelines[spine::BlendMode_Screen]);
 
     // 内容为空（空骨架 / 尺寸退化）：这一帧不画，标记待重建
     if(!m_renderCommands) {
         m_geometryState = State::Pending;
-        m_frameGroups.clear();
         return;
     }
 
@@ -88,14 +88,16 @@ void SpinePlayer::SpineRenderer::prepare()
     }
 
     updateUbo(rub);
-    if(m_geometryState == State::Failed) {
+    if(m_geometryState == State::Failed)[[unlikely]] {
         rub->release();
         return;
     }
     assert(m_ubo);
+
     // 顶点/索引/纹理只在内容真的变过（synchronize 跑过）时重建：
     // 窗口因为其它 item 重绘时，没必要把同样的几何再算一遍、再传一遍。
     if(m_geometryState == State::Pending) {
+
         buildGeometry();
 
         if(not m_frameGroups.empty()) {
@@ -105,6 +107,8 @@ void SpinePlayer::SpineRenderer::prepare()
                 cb->resourceUpdate(rub);
                 return;
             }
+            assert(m_vbo);
+            assert(m_ibo);
 
             // 每个唯一 texKey 只处理一次：建纹理 → 建 sampler → 建 SRB。
             // 失败时 SRB 不建，render() 查不到自然跳过，和原行为一致。
@@ -113,17 +117,19 @@ void SpinePlayer::SpineRenderer::prepare()
                 if(m_srbCache.contains(texKey)) continue;
 
                 QRhiTexture* texture = acquireTexture(texKey, rub);
-                if(!texture) continue;
+                if(!texture)[[unlikely]] continue;
 
                 QRhiSampler* sampler = acquireSampler(texKey->samplerState);
-                if(!sampler) continue;
+                if(!sampler)[[unlikely]] continue;
 
                 m_srbCache[texKey] = createSrb(m_ubo.get(), {texture, sampler});
             }
 
+            assert(not m_vertexData.empty());
+            assert(not m_indexData.empty());
+            assert(not m_frameGroups.empty());
             m_geometryState = State::Valid;
         }
-
     }
 
     cb->resourceUpdate(rub);
@@ -131,14 +137,14 @@ void SpinePlayer::SpineRenderer::prepare()
 
 void SpinePlayer::SpineRenderer::render(const RenderState* state)
 {
-    if(m_frameGroups.empty() or m_geometryState != State::Valid)
-        return;
+    if(m_geometryState != State::Valid) return;
+    assert(not m_frameGroups.empty());
     assert(m_vbo);
     assert(m_ibo);
-    assert(not m_blendMask[spine::BlendMode_Normal] or m_pipelines[spine::BlendMode_Normal]);
-    assert(not m_blendMask[spine::BlendMode_Additive] or m_pipelines[spine::BlendMode_Additive]);
-    assert(not m_blendMask[spine::BlendMode_Multiply] or m_pipelines[spine::BlendMode_Multiply]);
-    assert(not m_blendMask[spine::BlendMode_Screen] or m_pipelines[spine::BlendMode_Screen]);
+    assert(!m_blendMask[spine::BlendMode_Normal] || m_pipelines[spine::BlendMode_Normal]);
+    assert(!m_blendMask[spine::BlendMode_Additive] || m_pipelines[spine::BlendMode_Additive]);
+    assert(!m_blendMask[spine::BlendMode_Multiply] || m_pipelines[spine::BlendMode_Multiply]);
+    assert(!m_blendMask[spine::BlendMode_Screen] || m_pipelines[spine::BlendMode_Screen]);
 
     QRhiCommandBuffer* cb = this->commandBuffer();
     assert(cb);
@@ -166,7 +172,6 @@ void SpinePlayer::SpineRenderer::render(const RenderState* state)
         QRhiGraphicsPipeline* pipeline = m_pipelines[fg.blendMode].get();
         assert(pipeline);
 
-        assert(m_srbCache.contains(fg.texKey));
         QRhiShaderResourceBindings* srb = m_srbCache[fg.texKey].get();
         if(!srb) continue;
 
@@ -180,7 +185,6 @@ void SpinePlayer::SpineRenderer::render(const RenderState* state)
 
 void SpinePlayer::SpineRenderer::releaseResources()
 {
-    // 按"引用方 → 被引用方"倒序释放
     for(auto& pipeline : m_pipelines | std::views::reverse)
         pipeline.reset();
 
@@ -204,16 +208,20 @@ void SpinePlayer::SpineRenderer::synchronize(SpinePlayer* item)
     assert(item);
 
     // 内容换了一帧，prepare() 里要重建
-    if(m_geometryState == State::Valid)
+    if(m_geometryState == State::Valid) {
+        m_frameGroups.clear();
+        m_indexData.clear();
+        m_vertexData.clear();
         m_geometryState = State::Pending;
+    }
 
-    if(item->texturesNeedReset) {
+    if(item->assetsDirty) {
         // 纹理换了：引用旧纹理的 SRB 必须一起清掉；
         // sampler 只跟 filter / wrap 有关，与纹理无关，可以继续复用
-        m_blendMask.reset();
         m_srbCache.clear();
         m_textureCache.clear();
-        item->texturesNeedReset = false;
+        m_blendMask.reset();
+        item->assetsDirty = false;
     }
 
     if(not item->isValid()) {
@@ -237,6 +245,7 @@ void SpinePlayer::SpineRenderer::synchronize(SpinePlayer* item)
 
 void SpinePlayer::SpineRenderer::preparePipeline(QRhiRenderTarget* rt)
 {
+    assert(rt);
     // ── pipeline 与 render pass 格式、采样数绑定；render target 可能变（例如开了 layer）──
     const bool pipelinesReady = (not std::as_const(m_blendMask)[spine::BlendMode_Normal] or m_pipelines[spine::BlendMode_Normal])
                             and (not std::as_const(m_blendMask)[spine::BlendMode_Additive] or m_pipelines[spine::BlendMode_Additive])
@@ -249,6 +258,10 @@ void SpinePlayer::SpineRenderer::preparePipeline(QRhiRenderTarget* rt)
     // QRhiGraphicsPipeline::setShaderResourceBindings 的说明），
     // 真正绘制时换成 acquireSrb() 建的那份。
     std::unique_ptr<QRhiShaderResourceBindings> layoutSrb = createSrb();
+    if(!layoutSrb)[[unlikely]] {
+        m_geometryState = State::Failed;
+        return;
+    }
 
     for(spine::BlendMode blendMode : SpineBlend::allBlendModes) {
         if(std::as_const(m_blendMask)[blendMode] and not m_pipelines[blendMode]) {
@@ -263,6 +276,7 @@ void SpinePlayer::SpineRenderer::preparePipeline(QRhiRenderTarget* rt)
 
 void SpinePlayer::SpineRenderer::updateUbo(QRhiResourceUpdateBatch *rub)
 {
+    assert(rub);
     if(!m_ubo) {
         m_ubo.reset(m_rhi->newBuffer(QRhiBuffer::Dynamic, QRhiBuffer::UniformBuffer, sizeof(SpineUniforms)));
         if(!m_ubo)[[unlikely]]
@@ -299,6 +313,7 @@ void SpinePlayer::SpineRenderer::buildGeometry()
 
         QtTextureLoader::Texture* texKey = static_cast<QtTextureLoader::Texture*>(cmd->texture);
         const spine::BlendMode blend = cmd->blendMode;
+        assert(blend->*is_in_enum<spine::BlendMode>());
 
         std::size_t groupIndices = 0;
         spine::RenderCommand* groupEnd = cmd;
@@ -339,6 +354,7 @@ void SpinePlayer::SpineRenderer::buildGeometry()
 
 void SpinePlayer::SpineRenderer::updateGeometry(QRhiResourceUpdateBatch *rub)
 {
+    assert(rub);
     const uint32_t vbytes = m_vertexData.size() * sizeof(SpineVertex);
     const uint32_t ibytes = m_indexData.size() * sizeof(uint32_t);
 
@@ -448,13 +464,13 @@ QRhiSampler* SpinePlayer::SpineRenderer::acquireSampler(QtTextureLoader::Texture
 
     if(!sampler->create())[[unlikely]] {
         error_handling::warn(u"Spine RHI: failed to create sampler; the batch referencing it is skipped"_s);
-        m_samplerCache.emplace(samplerState, std::unique_ptr<QRhiSampler>());
+        m_samplerCache.emplace(samplerState, nullptr);
         return nullptr;
     }
 
-    QRhiSampler* result = sampler.get();
-    m_samplerCache.emplace(samplerState, std::move(sampler));
-    return result;
+    auto result = m_samplerCache.emplace(samplerState, std::move(sampler));
+    assert(result.second);
+    return result.first->second.get();
 }
 
 QRhiTexture* SpinePlayer::SpineRenderer::acquireTexture(QtTextureLoader::Texture* texKey, QRhiResourceUpdateBatch* rub)
@@ -464,7 +480,7 @@ QRhiTexture* SpinePlayer::SpineRenderer::acquireTexture(QtTextureLoader::Texture
     if(auto it = m_textureCache.find(texKey); it != m_textureCache.end())
         return it->second.get();   // 可能为 nullptr：上次就失败了
 
-    if(!rub) return nullptr;//get only
+    if(!rub) return nullptr;
 
     // 输入非法（atlas 里的图片打不开）：跳过引用它的批次
     if(texKey->isNull())[[unlikely]] {
@@ -484,7 +500,7 @@ QRhiTexture* SpinePlayer::SpineRenderer::acquireTexture(QtTextureLoader::Texture
 
     if(!texture->create())[[unlikely]] {
         error_handling::warn(u"Spine RHI: failed to create atlas texture; the batch referencing it is skipped"_s);
-        m_textureCache[texKey] = nullptr;
+        m_textureCache.emplace(texKey, nullptr);
         return nullptr;
     }
 
@@ -492,9 +508,9 @@ QRhiTexture* SpinePlayer::SpineRenderer::acquireTexture(QtTextureLoader::Texture
     if(mipmapped)
         rub->generateMips(texture.get());
 
-    QRhiTexture* result = texture.get();
-    m_textureCache.emplace(texKey, std::move(texture));
-    return result;
+    auto result = m_textureCache.emplace(texKey, std::move(texture));
+    assert(result.second);
+    return result.first->second.get();
 }
 
 std::unique_ptr<QRhiShaderResourceBindings> SpinePlayer::SpineRenderer::createSrb(QRhiBuffer* ubo, std::pair<QRhiTexture*, QRhiSampler*> texture_sampler)
@@ -512,7 +528,6 @@ std::unique_ptr<QRhiShaderResourceBindings> SpinePlayer::SpineRenderer::createSr
     });
     if(!srb->create())[[unlikely]] {
         error_handling::warn(u"Spine RHI: failed to create shader resource bindings; the batch referencing it is skipped"_s);
-        m_geometryState = State::Failed;
         return nullptr;
     }
 

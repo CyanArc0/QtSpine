@@ -40,6 +40,7 @@ ApplicationWindow {
         }
 
         scale: (Math.sqrt(5) - 1) / 2
+        opacity: 1.0
 
         DragHandler { // 拖拽处理
             target: columbina
