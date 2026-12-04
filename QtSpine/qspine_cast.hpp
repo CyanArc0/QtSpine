@@ -2,8 +2,6 @@
 #include<concepts>
 #include<type_traits>
 #include<utility>
-#include<ranges>
-#include<span>
 #include<QString>
 #include<spine/SpineString.h>
 #include<spine/Vector.h>
@@ -20,24 +18,6 @@ inline To qspine_cast(auto&& a)
     return qspine<To, std::remove_cvref_t<decltype(a)>>::cast(std::forward<decltype(a)>(a));
 }
 
-template<typename From>
-    requires std::same_as<From, std::remove_cvref_t<From>>
-struct qspine_traits{};
-
-template<std::ranges::input_range R>
-    requires std::same_as<R, std::remove_cvref_t<R>>
-struct qspine_traits<R>
-{
-    using value_type = std::ranges::range_value_t<R>;
-};
-
-template<template<typename>typename Container>
-auto qspine_cast(auto&& a)
-    requires requires{ typename qspine_traits<std::remove_cvref_t<decltype(a)>>::value_type; }
-{
-    return qspine_cast<Container<typename qspine_traits<std::remove_cvref_t<decltype(a)>>::value_type>>(std::forward<decltype(a)>(a));
-}
-
 template<>
 struct qspine<QString, spine::String>
 {
@@ -46,7 +26,6 @@ struct qspine<QString, spine::String>
         return QString::fromUtf8(s.buffer(), s.length());
     }
 };
-
 template<>
 struct qspine<spine::String, QString>
 {
@@ -56,17 +35,16 @@ struct qspine<spine::String, QString>
     }
 };
 
-template<typename T>
-struct qspine_traits<spine::Vector<T>>
+namespace spine
 {
-    using value_type = spine::Vector<T>::value_type;
-};
-
-template<typename T>
-struct qspine<std::span<T>, spine::Vector<T>>
-{
-    static std::span<T> cast(spine::Vector<T>& c)
+    template<typename T>
+    inline T* begin(spine::Vector<T>& v)noexcept
     {
-        return std::span{c.buffer(), c.size()};
+        return v.buffer();
     }
-};
+    template<typename T>
+    inline T* end(spine::Vector<T>& v)noexcept
+    {
+        return v.buffer() + v.size();
+    }
+}

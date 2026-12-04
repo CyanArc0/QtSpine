@@ -231,7 +231,7 @@ void SpinePlayer::SpineRenderer::synchronize(SpinePlayer* item)
 
     if(m_blendMask.none()) {   // 只在需要时收集一次
         assert(item->skeletonData);
-        for(spine::BlendMode blendMode : qspine_cast<std::span>(item->skeletonData->getSlots())
+        for(spine::BlendMode blendMode : item->skeletonData->getSlots()
                                        | std::views::transform(&spine::SlotData::getBlendMode))
             assert(blendMode->*is_in_enum<spine::BlendMode>()), m_blendMask[blendMode] = true;
     }

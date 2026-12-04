@@ -177,7 +177,7 @@ QStringList SpinePlayer::get_skinNames() const
 
     QStringList names;
     assert(skeletonData);
-    for(const spine::String& name : qspine_cast<std::span>(skeletonData->getSkins()) | std::views::transform(&spine::Skin::getName)) {
+    for(const spine::String& name : skeletonData->getSkins() | std::views::transform(&spine::Skin::getName)) {
         names.append(qspine_cast<QString>(name));
     }
     return names;
@@ -189,7 +189,7 @@ QStringList SpinePlayer::get_animationNames() const
 
     QStringList names;
     assert(skeletonData);
-    for(const spine::String& name : qspine_cast<std::span>(skeletonData->getAnimations()) | std::views::transform(&spine::Animation::getName)) {
+    for(const spine::String& name : skeletonData->getAnimations() | std::views::transform(&spine::Animation::getName)) {
         names.append(qspine_cast<QString>(name));
     }
     return names;
