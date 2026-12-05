@@ -27,7 +27,7 @@
  * THE SPINE RUNTIMES, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  *****************************************************************************/
 
-#include <spine/SkeletonRenderer.h>
+#include "SpineCompat/SkeletonRenderer.h" //=
 #include <spine/Skeleton.h>
 #include <spine/Slot.h>
 #include <spine/SlotData.h>
@@ -35,6 +35,7 @@
 #include <spine/MeshAttachment.h>
 #include <spine/ClippingAttachment.h>
 #include <spine/Bone.h>
+#include <spine/Atlas.h> //+
 
 using namespace spine;
 
@@ -176,13 +177,14 @@ RenderCommand *SkeletonRenderer::render(Skeleton &skeleton) {
 				continue;
 			}
 
+            AtlasRegion *region = static_cast<AtlasRegion *>(regionAttachment->getRendererObject()); //+
 			worldVertices->setSize(8, 0);
-			regionAttachment->computeWorldVertices(slot, *worldVertices, 0, 2);
+            regionAttachment->computeWorldVertices(slot.getBone(), *worldVertices, 0, 2); //=
 			verticesCount = 4;
 			uvs = &regionAttachment->getUVs();
 			indices = quadIndices;
 			indicesCount = 6;
-			texture = regionAttachment->getRegion()->rendererObject;
+            texture = region->page->getRendererObject(); //=
 
 		} else if (attachment->getRTTI().isExactly(MeshAttachment::rtti)) {
 			MeshAttachment *mesh = (MeshAttachment *) attachment;
@@ -194,13 +196,14 @@ RenderCommand *SkeletonRenderer::render(Skeleton &skeleton) {
 				continue;
 			}
 
+            AtlasRegion *region = static_cast<AtlasRegion *>(mesh->getRendererObject()); //+
 			worldVertices->setSize(mesh->getWorldVerticesLength(), 0);
 			mesh->computeWorldVertices(slot, 0, mesh->getWorldVerticesLength(), worldVertices->buffer(), 0, 2);
 			verticesCount = (int32_t) (mesh->getWorldVerticesLength() >> 1);
 			uvs = &mesh->getUVs();
 			indices = &mesh->getTriangles();
 			indicesCount = (int32_t) indices->size();
-			texture = mesh->getRegion()->rendererObject;
+            texture = region->page->getRendererObject(); //=
 
 		} else if (attachment->getRTTI().isExactly(ClippingAttachment::rtti)) {
 			ClippingAttachment *clip = (ClippingAttachment *) slot.getAttachment();
