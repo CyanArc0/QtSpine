@@ -41,6 +41,13 @@ qt_add_qml_module(QtSpine
         SpineShader.hpp
         SpineSampler.hpp
         SpineBlend.hpp
+        SpineCompat/Version.hpp
+        SpineCompat/AtlasPage.hpp
+        SpineCompat/updateWorldTransform.hpp
+        SpineCompat/SkeletonRenderer.hpp
+        SpineCompat/spine/SkeletonRenderer.h
+        SpineCompat/spine/SkeletonRenderer.ipp
+        SpineCompat/spine/BlockAllocator.h
 )
 
 # 编译着色器为 .qsb

@@ -12,6 +12,7 @@
 #include<utility>
 #include"qspine_cast.hpp"
 #include"error_handling.hpp"
+#include"SpineCompat/updateWorldTransform.hpp"
 
 using namespace Qt::StringLiterals;
 
@@ -347,7 +348,7 @@ bool SpinePlayer::loadAssets(const QUrl& skeletonSource, const QUrl& atlasSource
     animationStateData = std::make_unique<spine::AnimationStateData>(skeletonData.get());
     animationState = std::make_unique<spine::AnimationState>(animationStateData.get());
     animationState->apply(*skeleton);
-    skeleton->updateWorldTransform(spine::Physics_Update);
+    SpineCompat::updateWorldTransform(*skeleton);
 
     emit skeletonWidthChanged();
     emit skeletonHeightChanged();
@@ -411,7 +412,7 @@ void SpinePlayer::advance()
     animationState->update(delta);
     animationState->apply(*skeleton);
     skeleton->update(delta);
-    skeleton->updateWorldTransform(spine::Physics_Update);
+    SpineCompat::updateWorldTransform(*skeleton);
 
     update();
 
