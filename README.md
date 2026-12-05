@@ -25,14 +25,12 @@ Android
 
 | 组件 | 版本 | 说明 |
 |---|---|---|
-| Qt | **6.8+** | 设计基线；已验证 6.12.0 |
-| Spine Runtimes (spine-cpp) | **4.2** | 当前适配版本 |
-| C++ | **C++20 及以上** | 库源码使用 `std::span`、`std::ranges` 与指定初始化器 |
+| Qt | **6.8+** | 设计基线；已验证 6.12.0；理论最低版本 6.6 |
+| Spine Runtimes (spine-cpp) | **4.2/3.8** | 默认使用 4.2；3.8 为实验性支持 |
+| C++ | **C++20** | 及以上；库会通过`target_compile_features`自动设置 |
 | CMake | **3.18+** | `FetchContent_Declare` 的 `SOURCE_SUBDIR` 自 3.18 引入 |
 
-> **关于 Qt 版本**：渲染基于 `QSGRenderNode`，其中 `renderTarget()` / `commandBuffer()` / `QRhiRenderPassDescriptor::serializedFormat()` 等接口自 Qt 6.6 起提供，因此理论最低版本为 6.6，但只在 6.8+ 上验证过。
-
-> **关于 Qt 组件**：`QtSpine/CMakeLists.txt` 会 `find_package` 下列模块，安装 Qt 时需一并勾选：`Quick`、`Gui`、`GuiPrivate`（QRhi 头文件）与 `ShaderTools`（把 `SpineShaders/*.vert/.frag` 编译成 `.qsb`）。
+> **关于 Spine 版本**：Spine 版本必须与资源一致！
 
 ## 通过 CMake 引入
 
@@ -84,6 +82,25 @@ include(disable-RTTI.cmake)
 
 不引入通常也能编译，但部分平台可能编译失败。
 
+### 关于 spine-cpp 3.8（实验性）
+
+用 3.8 构建时2选1：
+
+1. 宿主工程先建好 `spine-cpp` 目标，QtSpine 检测到后就不再下载（推荐）：
+
+```cmake
+include(FetchContent)
+FetchContent_Declare(
+    spine-cpp
+    GIT_REPOSITORY https://github.com/esotericsoftware/spine-runtimes.git
+    GIT_TAG 3.8
+    SOURCE_SUBDIR spine-cpp
+)
+FetchContent_MakeAvailable(spine-cpp)
+```
+
+2. 直接把 `QtSpine/CMakeLists.txt` 里的 `GIT_TAG 4.2` 改成 `GIT_TAG 3.8`，其余不动。
+
 ### 插入位置说明
 
 下面以 Qt Creator 默认生成的 Qt Quick 工程为基准。
@@ -93,6 +110,16 @@ cmake_minimum_required(VERSION 3.18)
 project(YourProject VERSION 1.0 LANGUAGES CXX)
 
 find_package(Qt6 REQUIRED COMPONENTS Quick)
+
+# 如需指定 Spine 版本，则先引入 spine-cpp
+include(FetchContent)
+FetchContent_Declare(
+    spine-cpp
+    GIT_REPOSITORY https://github.com/esotericsoftware/spine-runtimes.git
+    GIT_TAG 4.2
+    SOURCE_SUBDIR spine-cpp
+)
+FetchContent_MakeAvailable(spine-cpp)
 
 # ① 推荐：在引入 QtSpine 之前禁用异常与 RTTI
 include(disable-Exceptions.cmake)
@@ -214,7 +241,7 @@ QtSpine 以 **LGPL v3** 发布。完整授权文本由 [`COPYING`](./COPYING)（
 第三方组件与版权声明：
 
 - **Qt 6** — LGPL v3，Copyright (C) The Qt Company Ltd. and other contributors。许可证全文见 <https://www.gnu.org/licenses/lgpl-3.0.html>
-- **Spine Runtimes (spine-cpp) 4.2** — Spine Runtimes License Agreement，Copyright (C) Esoteric Software LLC。条款见 <http://esotericsoftware.com/spine-runtimes-license>
+- **Spine Runtimes (spine-cpp)** — Spine Runtimes License Agreement，Copyright (C) Esoteric Software LLC。条款见 <http://esotericsoftware.com/spine-runtimes-license>
 
 **使用 QtSpine 构建的软件，最终用户需要自行持有有效的 Spine 许可证。**
 
