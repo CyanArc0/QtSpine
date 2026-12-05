@@ -29,13 +29,18 @@ namespace error_handling
 struct LOG_Debug_t
 {
     QDebug os;
-    LOG_Debug_t& operator,(const auto& a)
+    LOG_Debug_t& operator=(const auto& a)
     {
         os << a;
         return *this;
     }
+    LOG_Debug_t& operator,(const auto& a)
+    {
+        os << ',' << ' ';
+        return *this = a;
+    }
 };
-#define LOG LOG_Debug_t{qDebug()},
+#define LOG LOG_Debug_t{qDebug().nospace()}=
 
 #include<initializer_list>
 #include<ranges>
