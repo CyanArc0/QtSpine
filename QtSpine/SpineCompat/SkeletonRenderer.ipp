@@ -27,7 +27,7 @@
  * THE SPINE RUNTIMES, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  *****************************************************************************/
 
-#include "SpineCompat/SkeletonRenderer.h" //=
+//- #include <spine/SkeletonRenderer.h>
 #include <spine/Skeleton.h>
 #include <spine/Slot.h>
 #include <spine/SlotData.h>
@@ -37,9 +37,9 @@
 #include <spine/Bone.h>
 #include <spine/Atlas.h> //+
 
-using namespace spine;
+namespace spine { //=
 
-SkeletonRenderer::SkeletonRenderer() : _allocator(4096), _worldVertices(), _quadIndices(), _clipping(), _renderCommands() {
+inline SkeletonRenderer::SkeletonRenderer() : _allocator(4096), _worldVertices(), _quadIndices(), _clipping(), _renderCommands() {
 	_quadIndices.add(0);
 	_quadIndices.add(1);
 	_quadIndices.add(2);
@@ -48,10 +48,10 @@ SkeletonRenderer::SkeletonRenderer() : _allocator(4096), _worldVertices(), _quad
 	_quadIndices.add(0);
 }
 
-SkeletonRenderer::~SkeletonRenderer() {
+inline SkeletonRenderer::~SkeletonRenderer() {
 }
 
-static RenderCommand *createRenderCommand(BlockAllocator &allocator, int numVertices, int32_t numIndices, BlendMode blendMode, void *texture) {
+inline static RenderCommand *createRenderCommand(BlockAllocator &allocator, int numVertices, int32_t numIndices, BlendMode blendMode, void *texture) {
 	RenderCommand *cmd = allocator.allocate<RenderCommand>(1);
 	cmd->positions = allocator.allocate<float>(numVertices << 1);
 	cmd->uvs = allocator.allocate<float>(numVertices << 1);
@@ -66,7 +66,7 @@ static RenderCommand *createRenderCommand(BlockAllocator &allocator, int numVert
 	return cmd;
 }
 
-static RenderCommand *batchSubCommands(BlockAllocator &allocator, Vector<RenderCommand *> &commands, int first, int last, int numVertices, int numIndices) {
+inline static RenderCommand *batchSubCommands(BlockAllocator &allocator, Vector<RenderCommand *> &commands, int first, int last, int numVertices, int numIndices) {
 	RenderCommand *batched = createRenderCommand(allocator, numVertices, numIndices, commands[first]->blendMode, commands[first]->texture);
 	float *positions = batched->positions;
 	float *uvs = batched->uvs;
@@ -92,7 +92,7 @@ static RenderCommand *batchSubCommands(BlockAllocator &allocator, Vector<RenderC
 	return batched;
 }
 
-static RenderCommand *batchCommands(BlockAllocator &allocator, Vector<RenderCommand *> &commands) {
+inline static RenderCommand *batchCommands(BlockAllocator &allocator, Vector<RenderCommand *> &commands) {
 	if (commands.size() == 0) return nullptr;
 
 	RenderCommand *root = nullptr;
@@ -137,7 +137,7 @@ static RenderCommand *batchCommands(BlockAllocator &allocator, Vector<RenderComm
 	return root;
 }
 
-RenderCommand *SkeletonRenderer::render(Skeleton &skeleton) {
+inline RenderCommand *SkeletonRenderer::render(Skeleton &skeleton) {
 	_allocator.compress();
 	_renderCommands.clear();
 
@@ -247,3 +247,4 @@ RenderCommand *SkeletonRenderer::render(Skeleton &skeleton) {
 
 	return batchCommands(_allocator, _renderCommands);
 }
+} //+ namespace spine

@@ -65,5 +65,6 @@ namespace spine {
         Vector<RenderCommand *> _renderCommands;
     };
 }
+#include "SpineCompat/SkeletonRenderer.ipp" //+
 
 #endif
