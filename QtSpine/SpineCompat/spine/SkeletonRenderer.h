@@ -30,7 +30,7 @@
 #ifndef Spine_SkeletonRenderer_h
 #define Spine_SkeletonRenderer_h
 
-#include "SpineCompat/BlockAllocator.h" //=
+#include "BlockAllocator.h" //=
 #include <spine/BlendMode.h>
 #include <spine/SkeletonClipping.h>
 
@@ -65,6 +65,6 @@ namespace spine {
         Vector<RenderCommand *> _renderCommands;
     };
 }
-#include "SpineCompat/SkeletonRenderer.ipp" //+
+#include "SkeletonRenderer.ipp" //+
 
 #endif
