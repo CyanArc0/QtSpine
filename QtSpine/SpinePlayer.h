@@ -13,7 +13,7 @@
 #include<utility>
 #include<spine/spine.h>
 #include"QtTextureLoader.hpp"
-#include"SpineCompat/SkeletonRenderer.hpp"
+#include"SpineShim/SkeletonRenderer.hpp"
 
 class SpinePlayer : public QQuickItem
 {

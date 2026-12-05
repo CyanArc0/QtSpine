@@ -2,7 +2,7 @@
 #include<spine/Atlas.h>
 #include"Version.hpp"
 
-namespace SpineCompat
+namespace SpineShim
 {
     inline void setRendererObject(spine::AtlasPage& page, void* texture)noexcept
     {

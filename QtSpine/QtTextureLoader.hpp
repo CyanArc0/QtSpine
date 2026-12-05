@@ -7,7 +7,7 @@
 #include<QColorSpace>
 #include"qspine_cast.hpp"
 #include"error_handling.hpp"
-#include"SpineCompat/AtlasPage.hpp"
+#include"SpineShim/AtlasPage.hpp"
 
 class QtTextureLoader : public spine::TextureLoader
 {
@@ -34,12 +34,12 @@ public:
         QImage image(filepath);
         if(image.isNull())[[unlikely]] {
             error_handling::warn(u"Spine: failed to load texture "_s + filepath);
-            SpineCompat::setRendererObject(page, nullptr);
+            SpineShim::setRendererObject(page, nullptr);
             return;
         }
 
         image = image.convertToFormat(QImage::Format_RGBA8888);
-        if(SpineCompat::isPMA(page))
+        if(SpineShim::isPMA(page))
             image.reinterpretAsFormat(QImage::Format_RGBA8888_Premultiplied);
         image.convertToColorSpace(QColorSpace::SRgb);
         image = image.convertToFormat(QImage::Format_RGBA8888_Premultiplied);
@@ -51,7 +51,7 @@ public:
             .uWrap = page.uWrap,
             .vWrap = page.vWrap };
         Texture* texture = new Texture(std::move(image), state);
-        SpineCompat::setRendererObject(page, texture);
+        SpineShim::setRendererObject(page, texture);
 
         // Set texture dimensions (required)
         page.width  = texture->width();

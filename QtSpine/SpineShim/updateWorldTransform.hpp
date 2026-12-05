@@ -2,7 +2,7 @@
 #include<spine/Skeleton.h>
 #include"Version.hpp"
 
-namespace SpineCompat
+namespace SpineShim
 {
     inline void updateWorldTransform(spine::Skeleton& skeleton)
     {
