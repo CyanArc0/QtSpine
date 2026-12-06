@@ -4,7 +4,7 @@
 #include<utility>
 #include<QString>
 #include<spine/SpineString.h>
-#include<spine/Vector.h>
+#include"SpineShim/Vector.hpp"
 
 template<typename To, typename From>
     requires std::same_as<To, std::remove_cvref_t<To>> and std::same_as<From, std::remove_cvref_t<From>>

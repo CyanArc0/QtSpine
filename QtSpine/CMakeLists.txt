@@ -44,10 +44,14 @@ qt_add_qml_module(QtSpine
         SpineShim/Version.hpp
         SpineShim/AtlasPage.hpp
         SpineShim/Skeleton.hpp
+        SpineShim/AnimationState.hpp
+        SpineShim/Vector.hpp
         SpineShim/SkeletonRenderer.hpp
+        SpineShim/get.hpp
         SpineShim/spine/SkeletonRenderer.h
         SpineShim/spine/SkeletonRenderer.ipp
         SpineShim/spine/BlockAllocator.h
+
 )
 
 # 编译着色器为 .qsb

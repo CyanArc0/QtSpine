@@ -13,6 +13,8 @@
 #include"qspine_cast.hpp"
 #include"error_handling.hpp"
 #include"SpineShim/Skeleton.hpp"
+#include"SpineShim/AnimationState.hpp"
+#include"SpineShim/get.hpp"
 
 using namespace Qt::StringLiterals;
 
@@ -126,11 +128,9 @@ QString SpinePlayer::get_animationName() const
     if(not isValid()) return u""_s;
 
     assert(animationState);
-    spine::TrackEntry* track = animationState->getCurrent(0);
+    spine::TrackEntry* track = SpineShim::getCurrentTrack(*animationState, 0);
     if(!track) return u""_s;
-    spine::Animation* animation = track->getAnimation();
-    if(!animation) return u""_s;
-    return qspine_cast<QString>(animation->getName());
+    return qspine_cast<QString>(SpineShim::getAnimation(*track).getName());
 }
 
 void SpinePlayer::set_animationName(const QString& new_animationName)
@@ -155,7 +155,7 @@ bool SpinePlayer::get_loop() const
     if(not isValid()) return false;
 
     assert(animationState);
-    spine::TrackEntry* track = animationState->getCurrent(0);
+    spine::TrackEntry* track = SpineShim::getCurrentTrack(*animationState, 0);
     if(!track) return false;
     return track->getLoop();
 }
@@ -214,13 +214,8 @@ QRectF SpinePlayer::get_contentRect() const
 {
     if(not isValid()) return QRectF();
 
-    auto[x, y, w, h] = [this] {
-        float x = 0.0f, y = 0.0f, w = 0.0f, h = 0.0f;
-        spine::Vector<float> vertices;   // getBounds 的暂存缓冲
-        assert(skeleton);
-        skeleton->getBounds(x, y, w, h, vertices);
-        return std::tuple{x,y,w,h};
-    }();
+    assert(skeleton);
+    auto[x, y, w, h] = SpineShim::getBounds(*skeleton);
     // 没有可见附件时 getBounds 会留下 ±FLT_MAX，算出来是 ±inf
     if(!std::isfinite(w) || !std::isfinite(h) || w < 0.0f || h < 0.0f)
         return QRectF();
@@ -245,7 +240,7 @@ void SpinePlayer::setSkin(const QString& skinName)
 
     assert(skeleton);
     skeleton->setSkin(skin);
-    skeleton->setSlotsToSetupPose();
+    SpineShim::setupPoseSlots(*skeleton);
     emit skinNameChanged();
     emit contentRectChanged();   // 换了附件，包围盒可能变
 }
@@ -266,7 +261,7 @@ void SpinePlayer::setAnimation(std::size_t trackIndex, const QString& animationN
         return;
     }
     assert(animationState);
-    animationState->setAnimation(trackIndex, animation, loop);
+    animationState->setAnimation(trackIndex, SpineShim::get(animation), loop);
     emit animationNameChanged();
     emit loopChanged();
 }
@@ -329,12 +324,12 @@ bool SpinePlayer::loadAssets(const QUrl& skeletonSource, const QUrl& atlasSource
     const QString atlasDir = QQmlFile::urlToLocalFileOrQrc(atlasSource.adjusted(QUrl::RemoveFilename));
     atlas = std::make_unique<spine::Atlas>(atlasFileData.constData(), atlasFileData.size(), atlasDir.toUtf8().constData(), &textureLoader);
 
-    spine::AtlasAttachmentLoader attachmentLoader(atlas.get());
+    spine::AtlasAttachmentLoader attachmentLoader(SpineShim::get(atlas));
     if(skeletonSource.fileName().endsWith(".json", Qt::CaseInsensitive)) {
-        spine::SkeletonJson json(&attachmentLoader);
+        spine::SkeletonJson json(SpineShim::get(&attachmentLoader));
         skeletonData = std::unique_ptr<spine::SkeletonData>(json.readSkeletonData(skeletonFileData.constData()));
     } else {
-        spine::SkeletonBinary binary(&attachmentLoader);
+        spine::SkeletonBinary binary(SpineShim::get(&attachmentLoader));
         skeletonData = std::unique_ptr<spine::SkeletonData>(binary.readSkeletonData(reinterpret_cast<const unsigned char*>(skeletonFileData.constData()), skeletonFileData.size()));
     }
     if(!skeletonData)[[unlikely]] {
@@ -344,9 +339,9 @@ bool SpinePlayer::loadAssets(const QUrl& skeletonSource, const QUrl& atlasSource
     }
 
     // 创建 Skeleton 与 AnimationState
-    skeleton = std::make_unique<spine::Skeleton>(skeletonData.get());
-    animationStateData = std::make_unique<spine::AnimationStateData>(skeletonData.get());
-    animationState = std::make_unique<spine::AnimationState>(animationStateData.get());
+    skeleton = std::make_unique<spine::Skeleton>(SpineShim::get(skeletonData));
+    animationStateData = std::make_unique<spine::AnimationStateData>(SpineShim::get(skeletonData));
+    animationState = std::make_unique<spine::AnimationState>(SpineShim::get(animationStateData));
     animationState->apply(*skeleton);
     SpineShim::updateWorldTransform(*skeleton);
 
