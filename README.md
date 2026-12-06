@@ -26,7 +26,7 @@ Android
 | 组件 | 版本 | 说明 |
 |---|---|---|
 | Qt | **6.8+** | 设计基线；已验证 6.12.0；理论最低版本 6.6 |
-| Spine Runtimes (spine-cpp) | **4.2/3.8** | 默认使用 4.2；3.8 为实验性支持 |
+| Spine Runtimes (spine-cpp) | **3.8~4.3** | 默认使用 4.2；3.8 为实验性支持 |
 | C++ | **C++20** | 及以上；库会通过`target_compile_features`自动设置 |
 | CMake | **3.18+** | `FetchContent_Declare` 的 `SOURCE_SUBDIR` 自 3.18 引入 |
 
@@ -71,7 +71,7 @@ FetchContent_MakeAvailable(QtSpine)
 target_link_libraries(appYourProject PRIVATE QtSpine)
 ```
 
-### 关于异常与 RTTI（推荐）
+### 关于异常与 RTTI（可选）
 
 spine-cpp 默认禁用异常和 RTTI。为保证头文件宏与库二进制一致、并让跨平台行为统一，**推荐**在引入 QtSpine 时一并引入仓库提供的 `disable-Exceptions.cmake` 与 `disable-RTTI.cmake`。
 
@@ -82,7 +82,7 @@ include(disable-RTTI.cmake)
 
 不引入通常也能编译，但部分平台可能编译失败。
 
-### 关于 spine-cpp 3.8（实验性）
+### 关于 spine-cpp （实验性）
 
 用 3.8 构建时2选1：
 
@@ -121,7 +121,7 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(spine-cpp)
 
-# ① 推荐：在引入 QtSpine 之前禁用异常与 RTTI
+# ① 可选：在引入 QtSpine 之前禁用异常与 RTTI
 include(disable-Exceptions.cmake)
 include(disable-RTTI.cmake)
 
