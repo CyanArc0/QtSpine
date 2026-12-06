@@ -26,7 +26,7 @@ Android
 | 组件 | 版本 | 说明 |
 |---|---|---|
 | Qt | **6.8+** | 设计基线；已验证 6.12.0；理论最低版本 6.6 |
-| Spine Runtimes (spine-cpp) | **3.8~4.3** | 默认使用 4.2；3.8 为实验性支持 |
+| Spine Runtimes (spine-cpp) | **3.8~4.3** | 默认使用 4.2；其余版本为实验性支持 |
 | C++ | **C++20** | 及以上；库会通过`target_compile_features`自动设置 |
 | CMake | **3.18+** | `FetchContent_Declare` 的 `SOURCE_SUBDIR` 自 3.18 引入 |
 
@@ -82,11 +82,9 @@ include(disable-RTTI.cmake)
 
 不引入通常也能编译，但部分平台可能编译失败。
 
-### 关于 spine-cpp （实验性）
+### 关于 spine-cpp
 
-用 3.8 构建时2选1：
-
-1. 宿主工程先建好 `spine-cpp` 目标，QtSpine 检测到后就不再下载（推荐）：
+宿主工程先建好 `spine-cpp` 目标，QtSpine 检测到后就不再下载：
 
 ```cmake
 include(FetchContent)
@@ -98,8 +96,6 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(spine-cpp)
 ```
-
-2. 直接把 `QtSpine/CMakeLists.txt` 里的 `GIT_TAG 4.2` 改成 `GIT_TAG 3.8`，其余不动。
 
 ### 插入位置说明
 
