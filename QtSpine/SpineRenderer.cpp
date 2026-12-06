@@ -7,7 +7,6 @@
 #include<tuple>
 #include<utility>
 #include<memory>
-#include<span>
 #include<ranges>
 #include"SpineVertex.h"
 #include"SpineUniforms.h"

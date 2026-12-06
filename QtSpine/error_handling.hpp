@@ -36,7 +36,7 @@ struct LOG_Debug_t
     }
     LOG_Debug_t& operator,(const auto& a)
     {
-        os << ',' << ' ';
+        os << ' ';
         return *this = a;
     }
 };

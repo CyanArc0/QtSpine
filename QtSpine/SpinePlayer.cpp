@@ -6,7 +6,6 @@
 #include<QIODevice>
 #include<cmath>
 #include<ranges>
-#include<span>
 #include<tuple>
 #include<memory>
 #include<utility>
