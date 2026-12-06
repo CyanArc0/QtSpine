@@ -39,7 +39,8 @@
 
 namespace spine { //=
 
-inline SkeletonRenderer::SkeletonRenderer() : _allocator(4096), _worldVertices(), _quadIndices(), _clipping(), _renderCommands() {
+inline //+
+SkeletonRenderer::SkeletonRenderer() : _allocator(4096), _worldVertices(), _quadIndices(), _clipping(), _renderCommands() {
 	_quadIndices.add(0);
 	_quadIndices.add(1);
 	_quadIndices.add(2);
@@ -48,10 +49,12 @@ inline SkeletonRenderer::SkeletonRenderer() : _allocator(4096), _worldVertices()
 	_quadIndices.add(0);
 }
 
-inline SkeletonRenderer::~SkeletonRenderer() {
+inline //+
+SkeletonRenderer::~SkeletonRenderer() {
 }
 
-inline static RenderCommand *createRenderCommand(BlockAllocator &allocator, int numVertices, int32_t numIndices, BlendMode blendMode, void *texture) {
+inline //+
+static RenderCommand *createRenderCommand(BlockAllocator &allocator, int numVertices, int32_t numIndices, BlendMode blendMode, void *texture) {
 	RenderCommand *cmd = allocator.allocate<RenderCommand>(1);
 	cmd->positions = allocator.allocate<float>(numVertices << 1);
 	cmd->uvs = allocator.allocate<float>(numVertices << 1);
@@ -66,7 +69,8 @@ inline static RenderCommand *createRenderCommand(BlockAllocator &allocator, int 
 	return cmd;
 }
 
-inline static RenderCommand *batchSubCommands(BlockAllocator &allocator, Vector<RenderCommand *> &commands, int first, int last, int numVertices, int numIndices) {
+inline //+
+static RenderCommand *batchSubCommands(BlockAllocator &allocator, Vector<RenderCommand *> &commands, int first, int last, int numVertices, int numIndices) {
 	RenderCommand *batched = createRenderCommand(allocator, numVertices, numIndices, commands[first]->blendMode, commands[first]->texture);
 	float *positions = batched->positions;
 	float *uvs = batched->uvs;
@@ -92,7 +96,8 @@ inline static RenderCommand *batchSubCommands(BlockAllocator &allocator, Vector<
 	return batched;
 }
 
-inline static RenderCommand *batchCommands(BlockAllocator &allocator, Vector<RenderCommand *> &commands) {
+inline //+
+static RenderCommand *batchCommands(BlockAllocator &allocator, Vector<RenderCommand *> &commands) {
 	if (commands.size() == 0) return nullptr;
 
 	RenderCommand *root = nullptr;
@@ -137,7 +142,8 @@ inline static RenderCommand *batchCommands(BlockAllocator &allocator, Vector<Ren
 	return root;
 }
 
-inline RenderCommand *SkeletonRenderer::render(Skeleton &skeleton) {
+inline //+
+RenderCommand *SkeletonRenderer::render(Skeleton &skeleton) {
 	_allocator.compress();
 	_renderCommands.clear();
 
@@ -177,14 +183,13 @@ inline RenderCommand *SkeletonRenderer::render(Skeleton &skeleton) {
 				continue;
 			}
 
-            AtlasRegion *region = static_cast<AtlasRegion *>(regionAttachment->getRendererObject()); //+
 			worldVertices->setSize(8, 0);
-            regionAttachment->computeWorldVertices(slot.getBone(), *worldVertices, 0, 2); //=
+            regionAttachment->computeWorldVertices(_slot_, *worldVertices, 0, 2); //=
 			verticesCount = 4;
 			uvs = &regionAttachment->getUVs();
 			indices = quadIndices;
 			indicesCount = 6;
-            texture = region->page->getRendererObject(); //=
+            texture = getRegionRendererObject(regionAttachment); //=
 
 		} else if (attachment->getRTTI().isExactly(MeshAttachment::rtti)) {
 			MeshAttachment *mesh = (MeshAttachment *) attachment;
@@ -196,14 +201,13 @@ inline RenderCommand *SkeletonRenderer::render(Skeleton &skeleton) {
 				continue;
 			}
 
-            AtlasRegion *region = static_cast<AtlasRegion *>(mesh->getRendererObject()); //+
 			worldVertices->setSize(mesh->getWorldVerticesLength(), 0);
 			mesh->computeWorldVertices(slot, 0, mesh->getWorldVerticesLength(), worldVertices->buffer(), 0, 2);
 			verticesCount = (int32_t) (mesh->getWorldVerticesLength() >> 1);
 			uvs = &mesh->getUVs();
 			indices = &mesh->getTriangles();
 			indicesCount = (int32_t) indices->size();
-            texture = region->page->getRendererObject(); //=
+            texture = getRegionRendererObject(mesh); //=
 
 		} else if (attachment->getRTTI().isExactly(ClippingAttachment::rtti)) {
 			ClippingAttachment *clip = (ClippingAttachment *) slot.getAttachment();

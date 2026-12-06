@@ -12,7 +12,7 @@
 #include<utility>
 #include"qspine_cast.hpp"
 #include"error_handling.hpp"
-#include"SpineShim/updateWorldTransform.hpp"
+#include"SpineShim/Skeleton.hpp"
 
 using namespace Qt::StringLiterals;
 
@@ -411,7 +411,7 @@ void SpinePlayer::advance()
     assert(skeleton);
     animationState->update(delta);
     animationState->apply(*skeleton);
-    skeleton->update(delta);
+    SpineShim::update(*skeleton, delta);
     SpineShim::updateWorldTransform(*skeleton);
 
     update();

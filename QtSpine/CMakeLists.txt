@@ -43,7 +43,7 @@ qt_add_qml_module(QtSpine
         SpineBlend.hpp
         SpineShim/Version.hpp
         SpineShim/AtlasPage.hpp
-        SpineShim/updateWorldTransform.hpp
+        SpineShim/Skeleton.hpp
         SpineShim/SkeletonRenderer.hpp
         SpineShim/spine/SkeletonRenderer.h
         SpineShim/spine/SkeletonRenderer.ipp
