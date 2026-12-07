@@ -4,7 +4,7 @@
 
 namespace SpineSampler
 {
-    inline constexpr QRhiSampler::Filter toMagFilter(spine::TextureFilter magFilter)noexcept
+    constexpr QRhiSampler::Filter toMagFilter(spine::TextureFilter magFilter)noexcept
     {
         switch(magFilter)
         {
@@ -22,7 +22,7 @@ namespace SpineSampler
         }
     }
 
-    inline constexpr QRhiSampler::Filter toMinFilter(spine::TextureFilter minFilter)noexcept
+    constexpr QRhiSampler::Filter toMinFilter(spine::TextureFilter minFilter)noexcept
     {
         switch(minFilter) {
         case spine::TextureFilter_Nearest:
@@ -40,7 +40,7 @@ namespace SpineSampler
     }
 
     // None = 不采样 mipmap，纹理也不必分配 mip 链
-    inline constexpr QRhiSampler::Filter toMipmapMode(spine::TextureFilter minFilter)noexcept
+    constexpr QRhiSampler::Filter toMipmapMode(spine::TextureFilter minFilter)noexcept
     {
         switch(minFilter) {
         case spine::TextureFilter_MipMapNearestNearest:
@@ -58,7 +58,7 @@ namespace SpineSampler
         }
     }
 
-    inline constexpr QRhiSampler::AddressMode toAddressMode(spine::TextureWrap wrap)noexcept
+    constexpr QRhiSampler::AddressMode toAddressMode(spine::TextureWrap wrap)noexcept
     {
         switch(wrap)
         {

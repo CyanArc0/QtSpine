@@ -7,7 +7,7 @@
 
 #else
 
-#if SPINE_MAJOR_VERSION == 4 and SPINE_MINOR_VERSION == 1
+#if SPINE_MAJOR_VERSION == 4 && SPINE_MINOR_VERSION == 1
 #define _slot_ slot
 #define getRegionRendererObject(_attachment_) _attachment_->getRegion()->rendererObject
 #else
